@@ -45,6 +45,12 @@ button small{opacity:.65;margin-left:4px}
 .info h4{margin:0;font-size:13px}.meta{color:var(--mut);font-size:12px}
 .info a{color:var(--ac2);font-size:12px;margin-top:auto;text-decoration:none}
 .empty{background:#171a23dd;border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--mut)}
+[data-k]{cursor:pointer}.card h4[data-k]:hover{color:var(--ac)}
+dialog{background:var(--panel);color:var(--tx);border:1px solid var(--ac);border-radius:14px;padding:0;width:min(860px,calc(100vw - 24px));max-height:90vh}
+dialog::backdrop{background:#000c}
+.ficha{display:flex;gap:20px;padding:20px}.ficha>img,.ficha>.ph{width:320px;align-self:flex-start;border-radius:10px;flex:none}.ficha>.ph{height:440px}
+.ficha h3{margin:0 0 6px;font-size:22px}#syn{white-space:pre-line;margin:14px 0}#close{float:right;margin:10px 10px 0 0}
+@media(max-width:600px){.ficha{flex-direction:column;align-items:center}.ficha>img,.ficha>.ph{width:230px;align-self:center}.ficha>.ph{height:320px}}
 #more{display:block;margin:20px auto}
 footer{color:var(--tx);text-align:center;padding:30px 16px;font-size:12px}
 #cats{position:relative}#cats summary{cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 11px;list-style:none}
@@ -78,6 +84,7 @@ footer{color:var(--tx);text-align:center;padding:30px 16px;font-size:12px}
  <div class="grid" id="grid"></div>
  <button id="more">Mostrar más</button>
 </main>
+<dialog id="dlg" aria-labelledby="dt"><button id="close">✕ Cerrar</button><div id="ficha"></div></dialog>
 <footer>Catálogo personal de mi colección. No aloja archivos ni enlaces de descarga. Las portadas pertenecen a sus autores. Arte de fondo: Mithamaito Shen.</footer>
 <script>
 const SHEET='1tSQMn-p_Aw50qUxj3lUg07SMf0J9E_2rin6TJOGFups';
@@ -118,7 +125,7 @@ function prep(r){
  if(c.has('Americano'))c.delete('Anime');
  const f=n.replace(/^[^a-z0-9]+/,'')[0]||'#';
  const type=/peli|movie/.test(norm(r[8]))?'Película':/ova/.test(norm(r[8]))?'OVA':({serie:'Serie',ona:'ONA',especial:'Especial'})[norm(r[8])]||'Sin tipo';
- return{year:+r[0]||0,title:r[1],size:r[2],disk:r[3]||'Sin disco',img:/^https?:\/\//.test(r[4])?r[4]:'',genre:r[5],studio:r[6],caps:r[7],type,added:r[10]||'',cats:c,letter:/[a-z]/.test(f)?f.toUpperCase():'#',hay:n+' '+s,key:key(r)};
+ return{year:+r[0]||0,title:r[1],size:r[2],disk:r[3]||'Sin disco',img:/^https?:\/\//.test(r[4])?r[4]:'',genre:r[5],studio:r[6],syn:r[11]||'',caps:r[7],type,added:r[10]||'',cats:c,letter:/[a-z]/.test(f)?f.toUpperCase():'#',hay:n+' '+s,key:key(r)};
 }
 const baseKeys=new Set(BASE.map(key));
 let ALL=[],shown=48,timer;
@@ -131,10 +138,10 @@ function load(rows){
 const newest=(a,b)=>(b.added>a.added)-(b.added<a.added)||b.isNew-a.isNew||b.year-a.year||a.title.localeCompare(b.title,'es');
 const cover=x=>x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="ph">🎬</div>';
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'){const d=document.createElement('div');d.className='ph';d.textContent='🎬';e.target.replaceWith(d)}},true);
-const card=x=>`<article class="card"><div class="im">${cover(x)}<span class="disk">💾 ${esc(x.disk)}</span>${x.isNew?'<span class="tag new">Nuevo</span>':''}</div><div class="info"><h4>${esc(x.title)}</h4><div class="meta">${x.year||'—'} · ${esc(x.type)}${x.caps?' · '+esc(x.caps)+' cap.':''}${x.size?' · '+esc(x.size):''}</div><div class="meta">${esc(x.genre)}</div><div class="meta">${esc(x.studio)}</div><a href="https://www.imdb.com/find/?q=${encodeURIComponent(x.title)}" target="_blank" rel="noopener">Ver en IMDb ↗</a></div></article>`;
+const card=x=>`<article class="card"><div class="im" data-k="${esc(x.key)}" role="button" tabindex="0" aria-label="Ver ficha de ${esc(x.title)}">${cover(x)}<span class="disk">💾 ${esc(x.disk)}</span>${x.isNew?'<span class="tag new">Nuevo</span>':''}</div><div class="info"><h4 data-k="${esc(x.key)}">${esc(x.title)}</h4><div class="meta">${x.year||'—'} · ${esc(x.type)}${x.caps?' · '+esc(x.caps)+' cap.':''}${x.size?' · '+esc(x.size):''}</div><div class="meta">${esc(x.genre)}</div><div class="meta">${esc(x.studio)}</div><a href="https://www.imdb.com/find/?q=${encodeURIComponent(x.title)}" target="_blank" rel="noopener">Ver en IMDb ↗</a></div></article>`;
 function banner(){
  const top=ALL.filter(x=>x.img&&x.year<2027).sort(newest).slice(0,8),b=$('#banner');
- b.innerHTML=top.map((x,i)=>`<div class="slide${i?'':' on'}"><div class="bg" style="background-image:url('${esc(encodeURI(x.img).replace(/'/g,'%27'))}')"></div>${cover(x)}<div class="t"><span class="tag">${x.isNew||x.added?'Recién agregada':'Lo más reciente'}</span><h3>${esc(x.title)}</h3><div>${x.year} · ${esc(x.genre)}</div><div>💾 ${esc(x.disk)}</div></div></div>`).join('')+`<div class="dots">${top.map((_,i)=>`<button aria-label="Ver ${i+1}" aria-pressed="${!i}"></button>`).join('')}</div>`;
+ b.innerHTML=top.map((x,i)=>`<div class="slide${i?'':' on'}"><div class="bg" style="background-image:url('${esc(encodeURI(x.img).replace(/'/g,'%27'))}')"></div>${cover(x)}<div class="t" data-k="${esc(x.key)}"><span class="tag">${x.isNew||x.added?'Recién agregada':'Lo más reciente'}</span><h3>${esc(x.title)}</h3><div>${x.year} · ${esc(x.genre)}</div><div>💾 ${esc(x.disk)}</div></div></div>`).join('')+`<div class="dots">${top.map((_,i)=>`<button aria-label="Ver ${i+1}" aria-pressed="${!i}"></button>`).join('')}</div>`;
  let n=0;const S=b.querySelectorAll('.slide'),D=b.querySelectorAll('.dots button');
  const go=i=>{if(!S.length)return;n=i%S.length;S.forEach((s,j)=>s.classList.toggle('on',j===n));D.forEach((d,j)=>d.setAttribute('aria-pressed',j===n))};
  D.forEach((d,i)=>d.onclick=()=>go(i));
@@ -188,10 +195,10 @@ function sheet(name,headers=1){
 }
 function rowsFrom(table){
  const labels=table.cols.map(c=>norm(c.label));
- const tg=labels.findIndex(l=>l.startsWith('etiqueta')),ad=labels.findIndex(l=>l.includes('agregad'));
+ const sy=labels.findIndex(l=>l.startsWith('sinopsis')),tg=labels.findIndex(l=>l.startsWith('etiqueta')),ad=labels.findIndex(l=>l.includes('agregad'));
  const val=c=>c==null||c.v==null?'':String(typeof c.v==='number'?c.v:c.f??c.v).trim();
  const date=c=>{if(!c||c.v==null)return'';const m=String(c.v).match(/^Date\((\d+),(\d+),(\d+)/);if(m)return`${m[1]}-${String(+m[2]+1).padStart(2,'0')}-${m[3].padStart(2,'0')}`;const d=String(c.v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return d?`${d[3]}-${d[2].padStart(2,'0')}-${d[1].padStart(2,'0')}`:String(c.v)};
- return table.rows.map(r=>{const c=r.c;return[...Array.from({length:9},(_,i)=>val(c[i])),tg<0?'':val(c[tg]),ad<0?'':date(c[ad])]});
+ return table.rows.map(r=>{const c=r.c;return[...Array.from({length:9},(_,i)=>val(c[i])),tg<0?'':val(c[tg]),ad<0?'':date(c[ad]),sy<0?'':val(c[sy])]});
 }
 async function update(){
  const b=$('#upd');b.disabled=true;$('#status').textContent='Leyendo tu hoja de Drive…';
@@ -214,6 +221,59 @@ $('#q').oninput=()=>{shown=48;render()};
 $('#more').onclick=()=>{shown+=48;render()};
 $('#mode').onclick=e=>{F.all=!F.all;e.target.setAttribute('aria-pressed',F.all);e.target.textContent=F.all?'Que tenga todas las elegidas':'Cualquiera de las elegidas';render()};
 $('#clear').onclick=()=>{F.letter=F.year='';F.cats.clear();$('#q').value=$('#disk').value=$('#type').value='';$('#sort').value='az';shown=48;build();render()};
+/* Ficha: imagen grande y sinopsis (AniList, Wikipedia en español) */
+const cache={};let open='';
+const clean=t=>t.replace(/\(.*?\)/g,'').replace(/\b\d+\s*-\s*\d+\b/g,'').trim();
+const flat=t=>norm(t).replace(/[^a-z0-9]+/g,' ').trim();
+const overlap=(a,b)=>{const w=flat(a).split(' '),o=new Set(flat(b).split(' '));return w.filter(x=>o.has(x)).length/w.length};
+const get=(u,o)=>fetch(u,{...o,signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+async function anilist(x){
+ const query='query($s:String){Page(perPage:10){media(search:$s,type:ANIME,isAdult:false){title{romaji english}description(asHtml:false) startDate{year}coverImage{extraLarge}}}}';
+ const j=await get('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,variables:{s:clean(x.title)}})});
+ const l=j.data.Page.media,names=m=>[m.title.romaji,m.title.english].filter(Boolean),t=flat(clean(x.title));
+ const same=m=>names(m).some(n=>flat(n)===t),year=m=>m.startDate.year===x.year;
+ const m=l.find(m=>same(m)&&year(m))||l.find(same)||l.find(m=>year(m)&&names(m).some(n=>overlap(clean(x.title),n)>=.5));
+ if(!m||!m.description)return null;
+ const text=new DOMParser().parseFromString(m.description.replace(/<br\s*\/?>/gi,'\n'),'text/html').body.textContent.replace(/\n{3,}/g,'\n\n').trim();
+ return{text,en:true,src:'AniList',name:names(m)[0],img:m.coverImage.extraLarge};
+}
+async function wiki(x){
+ const t=clean(x.title),j=await get('https://es.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&prop=extracts|pageimages&exintro=1&explaintext=1&exlimit=5&piprop=original&gsrsearch='+encodeURIComponent(t+(x.type==='Película'?' película':' serie animada')));
+ const p=Object.values(j.query?.pages||{}).sort((a,b)=>a.index-b.index).find(p=>p.extract&&overlap(t,p.title)>=.6);
+ return p?{text:p.extract.trim(),src:'Wikipedia',name:p.title}:null;
+}
+async function spanish(text){
+ const parts=[''];
+ for(const f of text.match(/[^.!?\n]+[.!?\n]*\s*/g)||[text]){if((parts.at(-1)+f).length>480&&parts.at(-1))parts.push('');parts[parts.length-1]+=f.slice(0,480)}
+ const out=[];
+ for(const p of parts){const j=await get('https://api.mymemory.translated.net/get?langpair=en|es&q='+encodeURIComponent(p));if(+j.responseStatus!==200||/MYMEMORY WARNING/.test(j.responseData.translatedText))throw Error('límite');out.push(j.responseData.translatedText)}
+ return out.join(' ');
+}
+async function synopsis(x){
+ const west=x.cats.has('Americano'),order=west?[wiki,anilist]:[anilist,wiki];
+ let r=null,failed=false;
+ for(const f of order){try{r=await f(x)}catch{failed=true}if(r)break}
+ if(!r)return{text:failed?'No se pudo consultar la sinopsis. Revisa tu conexión y vuelve a abrir la ficha.':'No encontré sinopsis para este título. Puedes escribirla en una columna "Sinopsis" de tu hoja.',retry:failed};
+ if(r.en){try{r.text=await spanish(r.text);r.translated=true}catch{r.english=true;r.retry=true}}
+ return r;
+}
+async function show(k){
+ const x=ALL.find(a=>a.key===k);if(!x)return;open=k;
+ $('#ficha').innerHTML=`<div class="ficha">${cover(x)}<div><h3 id="dt">${esc(x.title)}</h3><div class="meta">${x.year||'—'} · ${esc(x.type)}${x.caps?' · '+esc(x.caps)+' cap.':''} · ${esc(x.genre)}</div><div class="meta">${esc(x.studio)}</div><p><b>💾 ${esc(x.disk)}</b>${x.size?' · '+esc(x.size):''}</p><div id="syn">Buscando sinopsis…</div><div class="meta" id="src"></div></div></div>`;
+ if(!$('#dlg').open)$('#dlg').showModal();
+ let r=x.syn?{text:x.syn,src:'tu hoja'}:cache[k];
+ if(!r){r=await synopsis(x);if(!r.retry)cache[k]=r}
+ if(open!==k||!$('#dlg').open)return;
+ $('#syn').textContent=r.text;
+ if(r.src)$('#src').textContent=`Fuente: ${r.src}${r.name?` (resultado: "${r.name}")`:''}${r.translated?' · traducción automática':''}${r.english?' · en inglés, el traductor no está disponible ahora':''}`;
+ if(r.english)$('#src').insertAdjacentHTML('beforeend',` · <a style="color:var(--ac2)" target="_blank" rel="noopener" href="https://translate.google.com/?sl=en&tl=es&text=${encodeURIComponent(r.text.slice(0,4000))}">Traducir ↗</a>`);
+ const img=$('.ficha>img');
+ if(r.img&&img){const big=new Image();big.referrerPolicy='no-referrer';big.onload=()=>{if(open===k)img.src=r.img};big.src=r.img}
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t)show(t.dataset.k)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-k]')){e.preventDefault();show(e.target.dataset.k)}});
+$('#close').onclick=()=>$('#dlg').close();
+$('#dlg').onclick=e=>{if(e.target===$('#dlg'))$('#dlg').close()};
 load(BASE);
 $('#status').textContent=`Copia del ${BASE_DATE}`;
 update();
